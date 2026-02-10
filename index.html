@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Background Screening Criteria Repository</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .expanded-row {
+            display: none;
+        }
+        .expanded-row.show {
+            display: table-row;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gray-50 p-6">
+    <div class="max-w-7xl mx-auto">
+        <div class="mb-6">
+            <h1 class="text-3xl font-bold text-gray-900 mb-2">Background Screening</h1>
+            <p class="text-gray-600">Manage and review background screening configurations</p>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-sm mb-6">
+            <div class="border-b border-gray-200">
+                <nav class="flex space-x-8 px-6" aria-label="Tabs">
+                    <button class="border-b-2 border-blue-600 py-4 px-1 text-sm font-medium text-blue-600">
+                        Scoring/Disqualification Criteria
+                    </button>
+                    <button class="border-b-2 border-transparent py-4 px-1 text-sm font-medium text-gray-500 hover:text-gray-700 hover:border-gray-300">
+                        Active Screenings
+                    </button>
+                    <button class="border-b-2 border-transparent py-4 px-1 text-sm font-medium text-gray-500 hover:text-gray-700 hover:border-gray-300">
+                        Reports
+                    </button>
+                </nav>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-sm">
+            <div class="p-6 border-b border-gray-200">
+                <div class="flex items-center gap-4">
+                    <div class="flex-1 relative">
+                        <svg class="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                        <input
+                            type="text"
+                            id="searchInput"
+                            placeholder="Search by scoring name or project..."
+                            class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+                    </div>
+                    <button
+                        id="filterToggle"
+                        class="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50"
+                    >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path>
+                        </svg>
+                        Filters
+                        <span id="filterBadge" class="bg-blue-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center hidden">!</span>
+                    </button>
+                    <button
+                        id="clearFilters"
+                        class="flex items-center gap-2 px-4 py-2 text-gray-600 hover:text-gray-900 hidden"
+                    >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                        Clear
+                    </button>
+                </div>
+
+                <div id="filterPanel" class="mt-4 p-4 bg-gray-50 rounded-lg grid grid-cols-1 md:grid-cols-3 gap-4 hidden">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Project</label>
+                        <select id="projectFilter" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="">All Projects</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Created From</label>
+                        <input type="date" id="dateFromFilter" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Created To</label>
+                        <input type="date" id="dateToFilter" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-6 py-3 bg-gray-50 border-b border-gray-200">
+                <p class="text-sm text-gray-600">
+                    Showing <span id="filteredCount" class="font-medium text-gray-900">0</span> of
+                    <span id="totalCount" class="font-medium text-gray-900">0</span> scoring criteria
+                </p>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-50 border-b border-gray-200">
+                        <tr>
+                            <th class="w-10 px-6 py-3"></th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Creation Date</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Scoring/Job Position Name</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Project Association</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total Screens</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Passed</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Reviewed</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Last Screen Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody" class="bg-white divide-y divide-gray-200">
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="noResults" class="text-center py-12 hidden">
+                <p class="text-gray-500 text-lg">No scoring criteria found matching your filters.</p>
+                <button onclick="clearAllFilters()" class="mt-4 text-blue-600 hover:text-blue-700 font-medium">
+                    Clear all filters
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        var mockData = [
+            {
+                id: 1,
+                creationDate: "2024-01-15",
+                scoringName: "Healthcare Worker - Level 1",
+                project: "Memorial Hospital",
+                totalScreens: 245,
+                passedScreens: 198,
+                reviewedScreens: 32,
+                lastScreenDate: "2024-02-08",
+                criteria: [
+                    "No felony convictions within past 7 years",
+                    "No misdemeanor theft or fraud convictions within past 5 years",
+                    "Clean driving record (no DUI within 3 years)",
+                    "Professional license verification required",
+                    "Education verification: Associate degree minimum"
+                ]
+            },
+            {
+                id: 2,
+                creationDate: "2024-01-20",
+                scoringName: "Financial Services Associate",
+                project: "First National Bank",
+                totalScreens: 189,
+                passedScreens: 156,
+                reviewedScreens: 18,
+                lastScreenDate: "2024-02-09",
+                criteria: [
+                    "No financial crimes or fraud convictions (lifetime)",
+                    "Credit check score minimum: 650",
+                    "No bankruptcies within past 10 years",
+                    "Employment verification: 2 previous employers",
+                    "Reference checks: 3 professional references required"
+                ]
+            },
+            {
+                id: 3,
+                creationDate: "2023-12-10",
+                scoringName: "Delivery Driver - Standard",
+                project: "QuickShip Logistics",
+                totalScreens: 567,
+                passedScreens: 489,
+                reviewedScreens: 45,
+                lastScreenDate: "2024-02-10",
+                criteria: [
+                    "Valid driver license required",
+                    "No DUI or DWI convictions within past 5 years",
+                    "No more than 2 moving violations within past 3 years",
+                    "No felony convictions within past 7 years",
+                    "Motor vehicle record check required"
+                ]
+            },
+            {
+                id: 4,
+                creationDate: "2024-02-01",
+                scoringName: "Education Staff - Teacher",
+                project: "Riverside School District",
+                totalScreens: 78,
+                passedScreens: 71,
+                reviewedScreens: 5,
+                lastScreenDate: "2024-02-07",
+                criteria: [
+                    "No crimes against children (lifetime disqualification)",
+                    "No violent felonies within past 10 years",
+                    "Teaching certification verification required",
+                    "Education verification: Bachelor degree minimum",
+                    "FBI fingerprint background check cleared"
+                ]
+            },
+            {
+                id: 5,
+                creationDate: "2024-01-05",
+                scoringName: "Security Guard - Armed",
+                project: "Sentinel Security Services",
+                totalScreens: 134,
+                passedScreens: 98,
+                reviewedScreens: 21,
+                lastScreenDate: "2024-02-06",
+                criteria: [
+                    "No felony convictions (lifetime)",
+                    "No domestic violence convictions (lifetime)",
+                    "No misdemeanor convictions within past 3 years",
+                    "Valid firearms permit required",
+                    "Psychological evaluation cleared",
+                    "Military or law enforcement background preferred"
+                ]
+            },
+            {
+                id: 6,
+                creationDate: "2023-11-22",
+                scoringName: "Warehouse Associate - General",
+                project: "Metro Distribution Center",
+                totalScreens: 423,
+                passedScreens: 378,
+                reviewedScreens: 28,
+                lastScreenDate: "2024-02-09",
+                criteria: [
+                    "No felony convictions within past 5 years",
+                    "No theft-related convictions within past 7 years",
+                    "Valid work authorization required",
+                    "Drug screening: negative results required",
+                    "Able to lift 50 lbs (physical capability verification)"
+                ]
+            }
+        ];
+
+        var filters = {
+            search: "",
+            project: "",
+            dateFrom: "",
+            dateTo: ""
+        };
+
+        function init() {
+            populateProjectFilter();
+            renderTable();
+            updateCounts();
+            setupEventListeners();
+        }
+
+        function populateProjectFilter() {
+            var projects = mockData.map(function(item) { return item.project; });
+            var uniqueProjects = projects.filter(function(value, index, self) {
+                return self.indexOf(value) === index;
+            }).sort();
+            
+            var select = document.getElementById("projectFilter");
+            uniqueProjects.forEach(function(project) {
+                var option = document.createElement("option");
+                option.value = project;
+                option.textContent = project;
+                select.appendChild(option);
+            });
+        }
+
+        function setupEventListeners() {
+            document.getElementById("searchInput").addEventListener("input", function(e) {
+                filters.search = e.target.value;
+                renderTable();
+                updateCounts();
+                updateFilterUI();
+            });
+
+            document.getElementById("projectFilter").addEventListener("change", function(e) {
+                filters.project = e.target.value;
+                renderTable();
+                updateCounts();
+                updateFilterUI();
+            });
+
+            document.getElementById("dateFromFilter").addEventListener("change", function(e) {
+                filters.dateFrom = e.target.value;
+                renderTable();
+                updateCounts();
+                updateFilterUI();
+            });
+
+            document.getElementById("dateToFilter").addEventListener("change", function(e) {
+                filters.dateTo = e.target.value;
+                renderTable();
+                updateCounts();
+                updateFilterUI();
+            });
+
+            document.getElementById("filterToggle").addEventListener("click", function() {
+                var panel = document.getElementById("filterPanel");
+                panel.classList.toggle("hidden");
+            });
+
+            document.getElementById("clearFilters").addEventListener("click", clearAllFilters);
+        }
+
+        function filterData() {
+            return mockData.filter(function(item) {
+                var matchesSearch = 
+                    item.scoringName.toLowerCase().indexOf(filters.search.toLowerCase()) !== -1 ||
+                    item.project.toLowerCase().indexOf(filters.search.toLowerCase()) !== -1;
+                
+                var matchesProject = !filters.project || item.project === filters.project;
+                
+                var matchesDateFrom = !filters.dateFrom || new Date(item.creationDate) >= new Date(filters.dateFrom);
+                var matchesDateTo = !filters.dateTo || new Date(item.creationDate) <= new Date(filters.dateTo);
+                
+                return matchesSearch && matchesProject && matchesDateFrom && matchesDateTo;
+            });
+        }
+
+        function renderTable() {
+            var filteredData = filterData();
+            var tbody = document.getElementById("tableBody");
+            var noResults = document.getElementById("noResults");
+            
+            tbody.innerHTML = "";
+
+            if (filteredData.length === 0) {
+                noResults.classList.remove("hidden");
+                return;
+            }
+
+            noResults.classList.add("hidden");
+
+            filteredData.forEach(function(item) {
+                var mainRow = document.createElement("tr");
+                mainRow.className = "hover:bg-gray-50 cursor-pointer";
+                mainRow.onclick = function() { toggleRow(item.id); };
+                mainRow.innerHTML = 
+                    '<td class="px-6 py-4">' +
+                        '<svg id="chevron-' + item.id + '" class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">' +
+                            '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>' +
+                        '</svg>' +
+                    '</td>' +
+                    '<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">' +
+                        new Date(item.creationDate).toLocaleDateString() +
+                    '</td>' +
+                    '<td class="px-6 py-4 text-sm font-medium text-gray-900">' +
+                        item.scoringName +
+                    '</td>' +
+                    '<td class="px-6 py-4 text-sm text-gray-900">' +
+                        item.project +
+                    '</td>' +
+                    '<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">' +
+                        item.totalScreens +
+                    '</td>' +
+                    '<td class="px-6 py-4 whitespace-nowrap text-sm">' +
+                        '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">' +
+                            item.passedScreens +
+                        '</span>' +
+                    '</td>' +
+                    '<td class="px-6 py-4 whitespace-nowrap text-sm">' +
+                        '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">' +
+                            item.reviewedScreens +
+                        '</span>' +
+                    '</td>' +
+                    '<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">' +
+                        new Date(item.lastScreenDate).toLocaleDateString() +
+                    '</td>';
+
+                var criteriaHtml = item.criteria.map(function(criterion) {
+                    return '<li class="flex items-start">' +
+                        '<span class="inline-block w-2 h-2 bg-blue-600 rounded-full mt-2 mr-3 flex-shrink-0"></span>' +
+                        '<span class="text-sm text-gray-700">' + criterion + '</span>' +
+                    '</li>';
+                }).join('');
+
+                var expandedRow = document.createElement("tr");
+                expandedRow.id = "expanded-" + item.id;
+                expandedRow.className = "expanded-row";
+                expandedRow.innerHTML = 
+                    '<td colspan="8" class="px-6 py-4 bg-blue-50">' +
+                        '<div class="space-y-3">' +
+                            '<h4 class="font-medium text-gray-900 mb-3">Scoring Criteria Details</h4>' +
+                            '<div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">' +
+                                '<div class="bg-white p-3 rounded border border-gray-200">' +
+                                    '<p class="text-xs text-gray-500">Creation Date</p>' +
+                                    '<p class="text-sm font-medium text-gray-900">' + new Date(item.creationDate).toLocaleDateString() + '</p>' +
+                                '</div>' +
+                                '<div class="bg-white p-3 rounded border border-gray-200">' +
+                                    '<p class="text-xs text-gray-500">Scoring/Job Position Name</p>' +
+                                    '<p class="text-sm font-medium text-gray-900">' + item.scoringName + '</p>' +
+                                '</div>' +
+                                '<div class="bg-white p-3 rounded border border-gray-200">' +
+                                    '<p class="text-xs text-gray-500">Project Association</p>' +
+                                    '<p class="text-sm font-medium text-gray-900">' + item.project + '</p>' +
+                                '</div>' +
+                                '<div class="bg-white p-3 rounded border border-gray-200">' +
+                                    '<p class="text-xs text-gray-500">Last Screen Date</p>' +
+                                    '<p class="text-sm font-medium text-gray-900">' + new Date(item.lastScreenDate).toLocaleDateString() + '</p>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="grid grid-cols-3 gap-4 mb-4">' +
+                                '<div class="bg-white p-3 rounded border border-gray-200">' +
+                                    '<p class="text-xs text-gray-500">Total Screens</p>' +
+                                    '<p class="text-2xl font-bold text-gray-900">' + item.totalScreens + '</p>' +
+                                '</div>' +
+                                '<div class="bg-white p-3 rounded border border-green-200">' +
+                                    '<p class="text-xs text-gray-500">Passed Screens</p>' +
+                                    '<p class="text-2xl font-bold text-green-600">' + item.passedScreens + '</p>' +
+                                '</div>' +
+                                '<div class="bg-white p-3 rounded border border-yellow-200">' +
+                                    '<p class="text-xs text-gray-500">Reviewed Screens</p>' +
+                                    '<p class="text-2xl font-bold text-yellow-600">' + item.reviewedScreens + '</p>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="bg-white p-4 rounded border border-gray-200">' +
+                                '<h5 class="font-medium text-gray-900 mb-3">Disqualification Criteria</h5>' +
+                                '<ul class="space-y-2">' + criteriaHtml + '</ul>' +
+                            '</div>' +
+                        '</div>' +
+                    '</td>';
+
+                tbody.appendChild(mainRow);
+                tbody.appendChild(expandedRow);
+            });
+        }
+
+        function toggleRow(id) {
+            var expandedRow = document.getElementById("expanded-" + id);
+            var chevron = document.getElementById("chevron-" + id);
+            
+            expandedRow.classList.toggle("show");
+            
+            if (expandedRow.classList.contains("show")) {
+                chevron.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>';
+            } else {
+                chevron.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>';
+            }
+        }
+
+        function updateCounts() {
+            var filteredData = filterData();
+            document.getElementById("filteredCount").textContent = filteredData.length;
+            document.getElementById("totalCount").textContent = mockData.length;
+        }
+
+        function updateFilterUI() {
+            var hasFilters = filters.search || filters.project || filters.dateFrom || filters.dateTo;
+            var badge = document.getElementById("filterBadge");
+            var clearBtn = document.getElementById("clearFilters");
+            
+            if (hasFilters) {
+                badge.classList.remove("hidden");
+                clearBtn.classList.remove("hidden");
+            } else {
+                badge.classList.add("hidden");
+                clearBtn.classList.add("hidden");
+            }
+        }
+
+        function clearAllFilters() {
+            filters = {
+                search: "",
+                project: "",
+                dateFrom: "",
+                dateTo: ""
+            };
+            
+            document.getElementById("searchInput").value = "";
+            document.getElementById("projectFilter").value = "";
+            document.getElementById("dateFromFilter").value = "";
+            document.getElementById("dateToFilter").value = "";
+            
+            renderTable();
+            updateCounts();
+            updateFilterUI();
+        }
+
+        init();
+    </script>
+</body>
+</html>
